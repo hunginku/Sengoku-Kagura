@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sengoku Kagura — Playtest Prototype</title>
+<style>
+:root{--ink:#191a20;--paper:#f4f0e7;--red:#a52a35;--gold:#c49a4b;--panel:#242630;--muted:#a9a9b0}
+*{box-sizing:border-box}body{margin:0;background:#111217;color:#f7f3ea;font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+header{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#191a20;border-bottom:1px solid #444}
+.brand{font-weight:900;letter-spacing:.13em}.brand span{color:#d7ad62}.tag{font-size:11px;color:#d9bd82;border:1px solid #77613a;padding:4px 8px;border-radius:20px}
+main{display:grid;grid-template-columns: minmax(0,1fr) 330px;gap:14px;padding:14px;height:calc(100vh - 66px)}
+.board-wrap{position:relative;min-width:0;background:#292a2e;border:1px solid #555;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#boardStage{position:relative;width:100%;height:100%;overflow:auto;display:flex;align-items:center;justify-content:center}
+#board{position:relative;width:min(100%,1500px);aspect-ratio:3775/2720;flex-shrink:0}
+#base{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#overlay{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.hex{stroke:#1d2027;stroke-width:1.15;vector-effect:non-scaling-stroke;fill:transparent;transition:fill .12s,stroke .12s}
+.hex:hover{fill:#fff4a8!important;fill-opacity:.24!important;stroke:#e8dfc9!important;stroke-width:1.8}
+.hex.selected{fill:#ffd76b!important;fill-opacity:.42!important;stroke:#fff!important;stroke-width:2.4}
+.hex.reachable{fill:#6ecb8b!important;fill-opacity:.35!important;stroke:#b9ffd0!important}
+.hex.occupied{stroke:#fff!important;stroke-width:1.6}
+#tokens{position:absolute;inset:0;pointer-events:none}
+.token{position:absolute;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px #000b;display:grid;place-items:center;font-size:12px;font-weight:bold}
+.token.selected-token{outline:3px solid #f3cf83;outline-offset:2px;z-index:2}
+.side{background:var(--panel);border:1px solid #454650;border-radius:10px;overflow:auto;padding:16px}
+h1{font-size:16px;margin:0 0 10px;letter-spacing:.08em}h2{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:#d8b46f;margin:18px 0 8px}
+p{color:#c6c5cb;margin:5px 0 10px}.muted{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+button,select,input{font:inherit;border-radius:6px;border:1px solid #555762;background:#343640;color:#fff;padding:8px}
+button{cursor:pointer}button:hover{border-color:var(--gold);background:#42434e}button.primary{background:var(--red);border-color:#d25a62;font-weight:700}
+button:disabled{opacity:.35;cursor:not-allowed}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.stat{background:#30313a;border-radius:7px;padding:9px}.stat b{display:block;font-size:18px}.stat small{color:#aaa}
+hr{border:0;border-top:1px solid #454650;margin:14px 0}
+ 
+.character-cards{display:flex;flex-direction:column;gap:10px}
+.character-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:9px;padding:8px;background:#30313a;border:1px solid #55515a;border-radius:8px;align-items:start}
+.character-card img{width:100%;height:158px;object-fit:contain;object-position:top center;background:#17181e;border-radius:5px;cursor:zoom-in}
+.character-card h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#e3c17f;margin:1px 0 6px}
+.character-card p{font-size:11px;line-height:1.42;color:#e3e1dc;margin:0 0 7px}
+.character-card .ability-label{font-size:10px;font-weight:800;color:#e6c782;text-transform:uppercase;letter-spacing:.08em}
+.character-card button{font-size:10px;padding:5px 7px;margin-top:3px}
+#cardGallery{grid-template-columns:repeat(3,minmax(0,1fr))}
+#cardGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.cardtile{background:#30313a;border:1px solid #484a55;border-radius:6px;padding:5px;text-align:center;font-size:10px;color:#ddd;min-width:0}
+.cardtile{cursor:zoom-in;transition:transform .12s,border-color .12s}.cardtile:hover{border-color:var(--gold);transform:translateY(-2px)}.cardtile img{display:block;width:100%;height:112px;object-fit:contain;background:#17181e;border-radius:4px;margin-bottom:4px}
+#log{font-size:12px;color:#c9c8ce;max-height:130px;overflow:auto}.logline{padding:4px 0;border-bottom:1px solid #3b3c44}
+#selectedInfo{background:#30313a;border-radius:7px;padding:10px;min-height:54px}
+#unitStats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.combat-tools label{display:block}.combat-tools input,.combat-tools select{margin-top:3px}.ability-tools,.dice-tools{background:#30313a;border:1px solid #494b56;border-radius:7px;padding:9px;margin-top:8px}.ability-tools h3{margin:0 0 5px;color:#e3c17f;font-size:11px;text-transform:uppercase;letter-spacing:.08em}.ability-tools .row{margin:5px 0}.ability-tools button,.dice-tools button{font-size:11px;padding:7px}.ability-tools input{min-width:0;width:100%;font-size:11px}.dice-tools #diceResult{margin-top:8px;padding:9px;background:#191b22;border-radius:6px;text-align:center;font-size:20px;font-weight:800;color:#f2d18a}
+.unitstat{background:#191b22;border:1px solid #494b56;border-radius:7px;padding:8px}
+.unitstat b{display:block;font-size:20px;color:#f2d18a}
+#cardModal{display:none;position:fixed;inset:0;background:#000d;z-index:10;place-items:center;padding:18px}
+#cardModal.open{display:grid}
+.cardmodal-inner{width:min(760px,94vw);max-height:92vh;overflow:auto;background:#242630;border:1px solid #9a7948;border-radius:12px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,300px);gap:16px;align-items:start}
+.cardmodal-inner img{width:100%;max-height:78vh;object-fit:contain;background:#15161b;border-radius:8px}
+.cardmodal-info{min-width:0}
+@media(max-width:600px){.cardmodal-inner{grid-template-columns:1fr}.cardmodal-inner img{max-height:55vh}}
+#setup{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:5}
+.modal{background:#242630;border:1px solid #8a7147;border-radius:12px;padding:24px;width:min(560px,92vw);box-shadow:0 18px 70px #000b}
+.modal h1{font-size:22px}.modalgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}.board-wrap{height:62vh}.side{max-height:none}#board{width:1250px;max-width:none}#boardStage{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="brand">SENGOKU <span>KAGURA</span></div><div class="row" style="flex:0"><span class="tag">PLAYTEST PROTOTYPE</span><button id="newGame">New Game</button></div></header>
+<main>
+<section class="board-wrap"><div id="boardStage"><div id="board"><img id="base" src="Game%20Board.svg" alt="Sengoku Kagura campaign map"><svg id="overlay" viewBox="0 0 3775 2720" preserveAspectRatio="none"></svg><div id="tokens"></div></div></div></section>
+<aside class="side">
+<h1 id="roundLabel">ROUND 1 · PLAYER 1</h1>
+<div class="grid2"><div class="stat"><small>Iron</small><b id="iron">2</b></div><div class="stat"><small>Food</small><b id="food">3</b></div><div class="stat"><small>Water</small><b id="water">1</b></div><div class="stat"><small>Territories</small><b id="territories">0</b></div></div>
+<h2>Turn sequence</h2><p class="muted" id="phaseText">Collect resources → Pay upkeep → Move → Combat → Recruit → Settlement → End turn</p>
+<div class="row"><button id="phaseNext" class="primary">Complete phase</button><button id="endTurn">End turn</button></div>
+<h2>Selected territory</h2><div id="selectedInfo">Select a hex on the map.</div>
+<p class="muted">Click directly inside a hex. The selected territory will highlight and its details will appear here.</p>
+<div class="row" style="margin-top:8px"><button id="moveMode">Move selected unit</button><button id="clearSelection">Clear</button></div>
+<div id="unitStats"><div class="unitstat"><small>Selected unit · HP</small><b id="unitHP">—</b></div><div class="unitstat"><small>Current Attack</small><b id="unitATK">—</b></div><div class="unitstat"><small>Defense bonus</small><b id="unitDEF">—</b></div><div class="unitstat"><small>Base stats</small><b id="unitBASE">—</b></div></div>
+<div class="ability-tools hp-tools"><h3>Current HP adjustment</h3><p class="muted">Select a military unit, then record damage or healing. HP cannot go below 0 or above its printed maximum.</p><div class="row"><button id="hpMinus5">−5 HP</button><button id="hpMinus1">−1 HP</button><button id="hpPlus1">+1 HP</button><button id="hpPlus5">+5 HP</button></div><div class="row"><button id="hpRestore">Restore maximum HP</button><span id="hpStatus" class="muted">Select a unit to adjust HP.</span></div></div>
+<div class="ability-tools combat-tools"><h3>Combat controls · automatic & manual</h3><p class="muted">Choose an opposing unit as the target. Automatic attack rolls a die matching the attacker’s current ATK (for example, ATK 3 rolls 1d3 for 1–3 damage), then applies bonuses, vulnerability, and damage reduction. Enter situational values manually until card and terrain effects are encoded.</p><label class="muted" for="combatTarget">Target unit</label><select id="combatTarget" style="width:100%;margin:5px 0"><option value="">Select an opposing unit</option></select><div class="row"><button id="manualAttack">Record manual attack</button><button id="manualDefend">Record defend</button></div><div class="grid2" style="margin-top:7px"><label class="muted">Bonus<input id="combatBonus" type="number" value="0" style="width:100%"></label><label class="muted">Vulnerability<input id="combatVulnerability" type="number" value="0" style="width:100%"></label><label class="muted">Damage reduction<input id="combatReduction" type="number" value="0" style="width:100%"></label><label class="muted">Manual damage<input id="manualDamage" type="number" min="0" value="1" style="width:100%"></label></div><div class="row" style="margin-top:7px"><button id="autoAttack" class="primary">Automatic attack</button><button id="applyManualDamage">Apply manual damage</button></div><div id="combatStatus" class="muted" style="margin-top:7px">Select your attacking unit and an opposing target.</div><p class="muted">Automatic formula: roll 1dATK (result 1 through current ATK) + bonus + vulnerability − damage reduction. Example: ATK 3 rolls 1d3, producing 1–3 base damage. Final damage cannot be negative. Manual mode remains available as an override. Defend currently records the action only; no unfinalized defense effect is assumed.</p></div>
+<div class="ability-tools"><h3>Ability stat adjustments</h3><p class="muted">Select a unit, then apply temporary bonuses or penalties from an activated card ability. These are playtest modifiers; duration and removal are managed manually.</p><div class="row"><button id="atkPlus">+1 ATK</button><button id="atkMinus">−1 ATK</button></div><div class="row"><button id="defPlus">+1 DEF</button><button id="defMinus">−1 DEF</button></div><div class="row"><input id="abilityLabel" placeholder="Ability / duration note"/><button id="clearMods">Clear</button></div><div id="modStatus" class="muted">No active modifiers.</div></div>
+<button id="openUnitCard" style="width:100%;margin-top:7px" disabled>Open selected unit card</button>
+<h2>Character abilities · current player</h2>
+<div id="characterCards" class="character-cards muted">Start a game to view your heroine and faction cards.</div>
+<h2>Unit cards · current player</h2><div id="cardGallery" class="muted">Start a game to view unit cards.</div>
+<h2>Prototype controls</h2>
+<div class="row"><select id="unitType"><option>Spear</option><option>Archer</option><option>Samurai</option><option>Cavalry</option><option>Kunoichi</option><option>Musket</option><option>Civilian</option></select><button id="placeUnit">Place piece</button></div>
+<p class="muted">Playtest setup tool: select a territory, choose a piece, then place it for the current player. This avoids assuming unfinalized starting-army quantities.</p>
+<div class="row"><button id="removeUnit">Remove piece</button><button id="saveGame">Save game</button></div>
+<div class="row" style="margin-top:7px"><button id="loadGame">Load save</button><button id="exportGame">Export JSON</button></div>
+<h2>Dice roller</h2><div class="dice-tools"><p class="muted">Roll common dice for playtesting. Automatic attacks use a die sized to the attacker’s current ATK.</p><div class="grid2"><button id="rollD2">Roll D2</button><button id="rollD3">Roll D3</button><button id="rollD4">Roll D4</button><button id="rollD5">Roll D5</button><button id="rollD6">Roll D6</button><button id="rollD8">Roll D8</button><button id="rollD10">Roll D10</button><button id="rollD12">Roll D12</button><button id="rollD20">Roll D20</button><button id="rollD100">Roll D100</button></div><div id="diceResult" aria-live="polite">No roll yet</div></div>
+<h2>Territory legend</h2><p class="muted">Green = Farm · Blue = Water Way · Navy = Water Supply · Yellow = Iron Mine · Red = Impassable · White = Free · Black = Capital</p>
+<h2>Activity log</h2><div id="log"><div class="logline">Prototype ready. Select a hex to inspect it.</div></div>
+</aside>
+</main>
+<div id="cardModal" role="dialog" aria-modal="true" aria-labelledby="modalCardTitle"><div class="cardmodal-inner"><div class="cardmodal-info"><h1 id="modalCardTitle">Unit card</h1><p id="modalCardStats" class="muted"></p><button id="closeCard">Close card</button></div><img id="modalCardImage" alt="Selected unit card"></div></div>
+<div id="setup"><div class="modal"><h1>SENGOKU KAGURA</h1><p>Start a local pass-and-play playtest. Factions and heroines are independent selections. The board and current territory art are preserved.</p>
+<div class="modalgrid"><label>Players<select id="players"><option value="2">2 Players</option><option value="3">3 Players</option></select></label><label>Starting player<select id="firstPlayer"><option value="0">Player 1</option><option value="1">Player 2</option><option value="2">Player 3</option></select></label></div>
+<div id="playerSetup"></div><button id="start" class="primary" style="width:100%;margin-top:14px">Start playtest</button>
+<p class="muted">This is a prototype build. Unresolved rules are not automated yet; use the setup controls to stage playtests. Cards for the active player's selected faction and heroine appear above.</p></div></div>
+<script src="app.js"></script>
+</body></html>
